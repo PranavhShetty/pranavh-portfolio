@@ -480,11 +480,53 @@ const css = `
     .nav { padding: 14px 24px; }
     .nav-menu, .nav-hire { display: none; }
     .sec { padding: 72px 24px; }
-    .hero { padding: 100px 24px 60px; }
     .footer { padding: 20px 24px; }
     .hero-stats { flex-direction: column; gap: 28px; }
     .hstat { border-right: none; margin-right: 0; padding-right: 0; border-bottom: 1px solid var(--border2); padding-bottom: 28px; }
     .hstat:last-child { border-bottom: none; padding-bottom: 0; }
+
+    /* MOBILE HERO — stacked layout */
+    .hero {
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0 0 48px;
+      min-height: 100vh;
+      position: relative;
+    }
+    /* On mobile, photo becomes a full background with heavy bottom fade */
+    .hero-photo-panel {
+      display: block !important;
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      width: 100%;
+      z-index: 0;
+    }
+    .hero-photo-panel img {
+      width: 100%; height: 100%;
+      object-fit: cover; object-position: top center;
+      filter: grayscale(25%) contrast(1.05) brightness(0.6);
+    }
+    .hero-photo-panel::before {
+      background: linear-gradient(
+        to bottom,
+        rgba(13,15,12,0.2) 0%,
+        rgba(13,15,12,0.5) 40%,
+        rgba(13,15,12,0.92) 70%,
+        rgba(13,15,12,1) 100%
+      );
+    }
+    .hero-photo-panel::after { display: none; }
+    .hero-photo-label { display: none; }
+
+    /* content sits at the bottom over the photo */
+    .hero-content {
+      position: relative; z-index: 2;
+      max-width: 100%;
+      padding: 0 24px;
+    }
+    .hero-name { font-size: clamp(52px, 14vw, 80px); }
+    .hero-bio { font-size: 14px; }
+    .hero-stats { margin-top: 40px; padding-top: 28px; }
   }
 `;
 
