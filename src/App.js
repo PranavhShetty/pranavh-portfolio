@@ -22,16 +22,77 @@ const css = `
     --faint:   #3a3830;
   }
 
-  body { background: var(--void); color: var(--text); font-family: 'Outfit', sans-serif; overflow-x: hidden; }
+  body { background: var(--void); color: var(--text); font-family: 'Outfit', sans-serif; overflow-x: hidden; cursor: none; }
   ::selection { background: var(--gold); color: var(--void); }
+
+  /* ── CUSTOM CURSOR ── */
+  * { cursor: none !important; }
+  .cursor-outer {
+    position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
+    width: 36px; height: 36px;
+    transform: translate(-50%, -50%);
+    transition: transform 0.12s ease, opacity 0.2s;
+  }
+  .cursor-inner {
+    position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
+    width: 6px; height: 6px;
+    background: var(--gold);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: transform 0.06s ease, width 0.2s, height 0.2s, background 0.2s;
+  }
+  .cursor-outer svg { width: 100%; height: 100%; }
+  .cursor-outer.hovering { transform: translate(-50%, -50%) scale(1.6); }
+  .cursor-inner.hovering { width: 3px; height: 3px; background: var(--gold2); }
 
   /* GRAIN OVERLAY */
   body::after {
     content: '';
-    position: fixed; inset: 0; pointer-events: none; z-index: 999;
+    position: fixed; inset: 0; pointer-events: none; z-index: 998;
     opacity: 0.028;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
+
+  /* ── HERO RIGHT PANEL PHOTO ── */
+  .hero-photo-panel {
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 38%;
+    z-index: 1;
+    overflow: hidden;
+  }
+  .hero-photo-panel img {
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: top center;
+    display: block;
+    filter: grayscale(18%) contrast(1.06) brightness(0.88);
+  }
+  .hero-photo-panel::before {
+    content: '';
+    position: absolute; inset: 0; z-index: 2;
+    background: linear-gradient(
+      to right,
+      rgba(13,15,12,1) 0%,
+      rgba(13,15,12,0.55) 35%,
+      rgba(13,15,12,0.1) 70%,
+      transparent 100%
+    );
+  }
+  .hero-photo-panel::after {
+    content: '';
+    position: absolute; left: 0; top: 10%; bottom: 10%;
+    width: 1px;
+    background: linear-gradient(to bottom, transparent, var(--gold), transparent);
+    z-index: 3; opacity: 0.4;
+  }
+  .hero-photo-label {
+    position: absolute; bottom: 40px; right: 28px; z-index: 4;
+    writing-mode: vertical-rl;
+    font-size: 9px; font-weight: 600; letter-spacing: 0.25em;
+    text-transform: uppercase; color: rgba(201,168,76,0.5);
+  }
+  @media (max-width: 1024px) { .hero-photo-panel { width: 42%; } }
+  @media (max-width: 768px) { .hero-photo-panel { display: none; } }
 
   /* ── NAV ── */
   .nav {
@@ -68,10 +129,10 @@ const css = `
   .hero {
     min-height: 100vh; padding: 0 60px;
     display: flex; align-items: center;
-    position: relative; overflow: hidden;
+    position: relative;
   }
   .hero-bg-lines {
-    position: absolute; inset: 0; pointer-events: none;
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
     background-image:
       linear-gradient(rgba(201,168,76,0.04) 1px, transparent 1px),
       linear-gradient(90deg, rgba(201,168,76,0.04) 1px, transparent 1px);
@@ -79,13 +140,15 @@ const css = `
     mask-image: radial-gradient(ellipse 70% 80% at 60% 50%, black 30%, transparent 80%);
   }
   .hero-accent-circle {
-    position: absolute; right: -180px; top: 50%;
+    position: absolute; right: 0; top: 50%;
     transform: translateY(-50%);
-    width: 600px; height: 600px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(58,92,53,0.15) 0%, transparent 70%);
-    pointer-events: none;
+    width: 500px; height: 500px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(58,92,53,0.12) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
   }
-  .hero-content { position: relative; z-index: 2; max-width: 900px; }
+  .hero-content { position: relative; z-index: 2; max-width: 58%; }
+
+
   .hero-tag {
     display: inline-flex; align-items: center; gap: 12px;
     font-size: 11px; font-weight: 500; letter-spacing: 0.22em;
@@ -417,7 +480,7 @@ const css = `
     .nav { padding: 14px 24px; }
     .nav-menu, .nav-hire { display: none; }
     .sec { padding: 72px 24px; }
-    .hero { padding: 0 24px; }
+    .hero { padding: 100px 24px 60px; }
     .footer { padding: 20px 24px; }
     .hero-stats { flex-direction: column; gap: 28px; }
     .hstat { border-right: none; margin-right: 0; padding-right: 0; border-bottom: 1px solid var(--border2); padding-bottom: 28px; }
@@ -485,13 +548,50 @@ function Reveal({ children, delay = 0, style: s }) {
 export default function Portfolio() {
   const [activeExp, setActiveExp] = useState("nati");
   const [cgpaOpen, setCgpaOpen] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const cursorOuter = useRef(null);
+  const cursorInner = useRef(null);
   const exp = exps.find(e => e.id === activeExp);
 
   const go = id => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
+  useEffect(() => {
+    const move = (e) => {
+      if (cursorOuter.current) {
+        cursorOuter.current.style.left = e.clientX + "px";
+        cursorOuter.current.style.top = e.clientY + "px";
+      }
+      if (cursorInner.current) {
+        cursorInner.current.style.left = e.clientX + "px";
+        cursorInner.current.style.top = e.clientY + "px";
+      }
+    };
+    const enter = () => setHovering(true);
+    const leave = () => setHovering(false);
+    window.addEventListener("mousemove", move);
+    document.querySelectorAll("a, button, .pill, .pcard, .exp-tab").forEach(el => {
+      el.addEventListener("mouseenter", enter);
+      el.addEventListener("mouseleave", leave);
+    });
+    return () => window.removeEventListener("mousemove", move);
+  }, []);
+
   return (
     <div>
       <style>{css}</style>
+
+      {/* CUSTOM CURSOR */}
+      <div ref={cursorOuter} className={`cursor-outer ${hovering ? "hovering" : ""}`}>
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="18" y1="0" x2="18" y2="10" stroke="#c9a84c" strokeWidth="1" strokeOpacity="0.8"/>
+          <line x1="18" y1="26" x2="18" y2="36" stroke="#c9a84c" strokeWidth="1" strokeOpacity="0.8"/>
+          <line x1="0" y1="18" x2="10" y2="18" stroke="#c9a84c" strokeWidth="1" strokeOpacity="0.8"/>
+          <line x1="26" y1="18" x2="36" y2="18" stroke="#c9a84c" strokeWidth="1" strokeOpacity="0.8"/>
+          <rect x="13" y="13" width="10" height="10" stroke="#c9a84c" strokeWidth="1" strokeOpacity="0.5" fill="none"/>
+          <circle cx="18" cy="18" r="2" fill="#c9a84c" fillOpacity="0.3"/>
+        </svg>
+      </div>
+      <div ref={cursorInner} className={`cursor-inner ${hovering ? "hovering" : ""}`} />
 
       {/* NAV */}
       <nav className="nav">
@@ -508,6 +608,13 @@ export default function Portfolio() {
       <section className="hero">
         <div className="hero-bg-lines" />
         <div className="hero-accent-circle" />
+
+        {/* FULL RIGHT PANEL PHOTO */}
+        <div className="hero-photo-panel">
+          <img src="/IMG_6148.jpeg" alt="Pranavh Shetty" />
+          <div className="hero-photo-label">Pranavh B. Shetty</div>
+        </div>
+
         <div className="hero-content">
           <div className="hero-tag"><span className="hero-tag-line" />AI / ML Engineer · Computer Vision</div>
           <h1 className="hero-name">
